@@ -48,6 +48,13 @@ robotcode robot -i post tests
 Robot Framework writes `output.xml`, `log.html`, and `report.html` under
 `results/`. These generated results are ignored by Git.
 
+## CI regression pipeline
+
+The GitHub Actions workflow in `.github/workflows/regression.yml` runs all tests
+on demand through **Actions → Regression tests → Run workflow** and every day at
+00:00 UTC. It runs with Python 3.13 and uploads the Robot Framework results as
+a workflow artifact, including when tests fail.
+
 ## API endpoint
 
 The default base URL is JSONPlaceholder. Set `API_BASE_URL` to target another

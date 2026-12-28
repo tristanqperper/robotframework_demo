@@ -5,37 +5,94 @@ Test Tags         posts    regression
 *** Test Cases ***
 Get All Posts
     [Tags]    get
-    ${response}=    Get JSON    /posts
-    Response Status Should Be    ${response}    200
+    ${response}=    When I request all posts
+    Then the response status should be    ${response}    200
 
 Get Specific Post
     [Tags]    get
-    ${response}=    Get JSON    /posts/1
-    Response Status Should Be    ${response}    200
+    ${response}=    When I request post with id 1
+    Then the response status should be    ${response}    200
 
 Get Specific Post And Display Response
     [Tags]    get
-    ${response}=    Get JSON    /posts/1
-    Response Status Should Be    ${response}    200
-    Log    ${response.json()}
+    ${response}=    When I request post with id 1
+    Then the response status should be    ${response}    200
+    And I log the response body    ${response}
 
 Get Post 1 From Examples
     [Tags]    get
-    Get Post By Id    1
+    ${response}=    When I request post with id 1
+    Then the response status should be    ${response}    200
+    And I log the response body    ${response}
 
 Get Post 2 From Examples
     [Tags]    get
-    Get Post By Id    2
+    ${response}=    When I request post with id 2
+    Then the response status should be    ${response}    200
+    And I log the response body    ${response}
 
 Get Post 3 From Examples
     [Tags]    get
-    Get Post By Id    3
+    ${response}=    When I request post with id 3
+    Then the response status should be    ${response}    200
+    And I log the response body    ${response}
 
 Get Post Two Comments And Verify Specific Comment
     [Tags]    get
-    &{params}=    Create Dictionary    postId=2
+    ${response}=    When I request comments for post 2
+    Then the response status should be    ${response}    200
+    And the response should include the expected comment    ${response}
+
+Get Post Two Comments And Verify Specific Email
+    [Tags]    get    verifyEmail
+    ${response}=    When I request comments for post 2
+    Then the response status should be    ${response}    200
+    And the response should include the expected email    ${response}
+
+Create A New Post
+    [Tags]    post
+    ${payload}    ${headers}=    Given a post payload for user 312, title Test posts, and body Mocked post request
+    ${response}=    When I submit the post payload    ${payload}    ${headers}
+    Then the response status should be    ${response}    201
+    And I log the response body    ${response}
+
+Create First Post From Dataset
+    [Tags]    post
+    ${payload}    ${headers}=    Given a post payload for user 101, title First Post, and body Mocked post request one
+    ${response}=    When I submit the post payload    ${payload}    ${headers}
+    Then the response status should be    ${response}    201
+    And I log the response body    ${response}
+
+Create Second Post From Dataset
+    [Tags]    post
+    ${payload}    ${headers}=    Given a post payload for user 102, title Second Post, and body Mocked post request two
+    ${response}=    When I submit the post payload    ${payload}    ${headers}
+    Then the response status should be    ${response}    201
+    And I log the response body    ${response}
+
+Create Third Post From Dataset
+    [Tags]    post
+    ${payload}    ${headers}=    Given a post payload for user 103, title Third Post, and body Mocked post request three
+    ${response}=    When I submit the post payload    ${payload}    ${headers}
+    Then the response status should be    ${response}    201
+    And I log the response body    ${response}
+
+*** Keywords ***
+I request all posts
+    ${response}=    Get JSON    /posts
+    RETURN    ${response}
+
+I request post with id ${post_id}
+    ${response}=    Get JSON    /posts/${post_id}
+    RETURN    ${response}
+
+I request comments for post ${post_id}
+    &{params}=    Create Dictionary    postId=${post_id}
     ${response}=    Get JSON    /comments    ${params}
-    Response Status Should Be    ${response}    200
+    RETURN    ${response}
+
+The response should include the expected comment
+    [Arguments]    ${response}
     ${comments}=    Set Variable    ${response.json()}
     ${expected_body}=    Evaluate
     ...    "doloribus at sed quis culpa deserunt consectetur qui praesentium\\naccusamus fugiat dicta\\nvoluptatem rerum ut voluptate autem\\nvoluptatem repellendus aspernatur dolorem in"
@@ -49,49 +106,26 @@ Get Post Two Comments And Verify Specific Comment
     ...    body=${expected_body}
     Should Contain    ${comments}    ${expected}
 
-Get Post Two Comments And Verify Specific Email
-    [Tags]    get    verifyEmail
-    &{params}=    Create Dictionary    postId=2
-    ${response}=    Get JSON    /comments    ${params}
-    Response Status Should Be    ${response}    200
+The response should include the expected email
+    [Arguments]    ${response}
     ${comments}=    Set Variable    ${response.json()}
     ${emails}=    Evaluate    [comment["email"] for comment in $comments]
     Should Contain    ${emails}    Presley.Mueller@myrl.com
 
-Create A New Post
-    [Tags]    post
-    &{payload}=    Create Dictionary
-    ...    userId=312
-    ...    title=Test posts
-    ...    body=Mocked post request
-    &{headers}=    Create Dictionary    Content-Type=application/json
-    ${response}=    Post JSON    /posts    ${payload}    ${headers}
-    Response Status Should Be    ${response}    201
-    Log    ${response.json()}
-
-Create First Post From Dataset
-    [Tags]    post
-    Post Post From Dataset    101    First Post    Mocked post request one
-
-Create Second Post From Dataset
-    [Tags]    post
-    Post Post From Dataset    102    Second Post    Mocked post request two
-
-Create Third Post From Dataset
-    [Tags]    post
-    Post Post From Dataset    103    Third Post    Mocked post request three
-
-*** Keywords ***
-Get Post By Id
-    [Arguments]    ${post_id}
-    ${response}=    Get JSON    /posts/${post_id}
-    Response Status Should Be    ${response}    200
-    Log    ${response.json()}
-
-Post Post From Dataset
-    [Arguments]    ${user_id}    ${title}    ${body}
+A post payload for user ${user_id}, title ${title}, and body ${body}
     &{payload}=    Create Dictionary    userId=${user_id}    title=${title}    body=${body}
     &{headers}=    Create Dictionary    Content-Type=application/json
+    RETURN    ${payload}    ${headers}
+
+I submit the post payload
+    [Arguments]    ${payload}    ${headers}
     ${response}=    Post JSON    /posts    ${payload}    ${headers}
-    Response Status Should Be    ${response}    201
+    RETURN    ${response}
+
+The response status should be
+    [Arguments]    ${response}    ${expected_status}
+    Response Status Should Be    ${response}    ${expected_status}
+
+I log the response body
+    [Arguments]    ${response}
     Log    ${response.json()}
